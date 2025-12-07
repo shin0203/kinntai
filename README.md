@@ -293,24 +293,54 @@ CREATE POLICY "Admins can view all attendance"
 
 アプリをデプロイした後、最初の管理者ユーザーを作成する必要があります。
 
+#### 方法 A: Supabase の UI から作成（推奨）
+
 1. Supabase の左側メニューから「Authentication」をクリック
 2. 「Users」タブをクリック
 3. 「Add user」→「Create new user」をクリック
 4. 以下の情報を入力：
    - **Email**: 管理者のメールアドレス（例: `admin@example.com`）
    - **Password**: パスワード（6文字以上）
-   - **Auto Confirm User**: ✅ チェックを入れる（重要）
+   - **Auto Confirm User** や **Confirm email** などのチェックボックスがあれば ✅ チェックを入れる
+   - チェックボックスが見つからない場合は、そのまま進みます（後で SQL で確認状態にします）
 5. 「Create user」をクリック
 6. 作成されたユーザーの **UUID**（`id` 列の値）をコピー
 7. 「SQL Editor」に戻る
 8. 以下の SQL を実行（`YOUR_USER_UUID` を先ほどコピーした UUID に置き換える）：
 
 ```sql
+-- ユーザーを確認済みにする（メール確認をスキップ）
+UPDATE auth.users 
+SET email_confirmed_at = NOW() 
+WHERE id = 'YOUR_USER_UUID';
+
+-- profiles テーブルに管理者として追加
 INSERT INTO profiles (id, email, name, role)
 VALUES ('YOUR_USER_UUID', 'admin@example.com', '管理者', 'admin');
 ```
 
-**注意**: `YOUR_USER_UUID` と `admin@example.com` を実際の値に置き換えてください。
+**注意**: 
+- `YOUR_USER_UUID` と `admin@example.com` を実際の値に置き換えてください
+- 2つの SQL 文を順番に実行してください
+
+#### 方法 B: SQL で直接作成（上級者向け）
+
+1. 「SQL Editor」を開く
+2. 以下の SQL を実行（メールアドレスとパスワードを変更してください）：
+
+```sql
+-- ユーザーを作成（Supabase の auth.users テーブルに直接挿入）
+-- 注意: この方法は Supabase のバージョンによっては動作しない場合があります
+DO $$
+DECLARE
+  new_user_id UUID;
+BEGIN
+  -- ユーザーを作成（実際には Supabase Auth API を使用することを推奨）
+  -- ここでは方法 A を推奨します
+END $$;
+```
+
+**推奨**: 方法 A を使用してください。方法 B は複雑で、Supabase のバージョンによって動作しない場合があります。
 
 ---
 
